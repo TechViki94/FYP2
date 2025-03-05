@@ -1,0 +1,214 @@
+@import url('https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Inspiration&display=swap');
+
+.background{
+  background: linear-gradient(180deg, #eae0f5, #c3a4f6);
+  min-height: 110vh;
+  background-size: '100% auto';
+}
+
+.logo {
+  font-family: "Inspiration", cursive;
+  font-weight: 600;
+  font-style: normal;
+  color: #907bf9;
+  text-align: center;
+  margin-bottom:-10px;
+}
+
+.name {
+  font-family: "Caveat Brush", cursive;
+  font-weight: 200;
+  font-style: normal;
+  font-size: 20px;
+  color:#907bf9;
+  margin:0;
+}
+
+.navbar{
+  border-bottom: 1px solid black;
+}
+
+.logoName{
+  background:none;
+  border:none;
+}
+
+.profile{
+  border: 1px solid #907bf9;
+  margin-right: 10px;
+  color:#907bf9; 
+}
+
+.logout{
+  background-color:#907bf9; 
+  color:white;
+}
+
+.funcNav{
+  background: none; 
+  border: none;
+  margin: 0 10px;
+  color: #907bf9;
+}
+
+.notification{
+  background:none;
+  color: #907bf9;
+}
+
+.notification:hover{
+  background:none;
+  color: black;
+}
+
+.upPro{
+  border-top: 1px solid black;
+  padding-top: 10px;
+}
+
+.container{
+  padding-bottom: 10px;
+}
+
+.grpPath{
+  color: rgb(156, 156, 156);
+  font-size:12px;
+}
+
+table thead.title {
+  background-color: #907bf9;
+  color: white; /* Optional: Make sure the text is visible */
+}
+
+
+.table-custom th {
+  background-color: #f4f4f4;  /* Light gray background for header */
+  text-align: left;
+}
+
+
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  z-index: 1000;
+  margin-top: .125rem;
+  padding: .5rem 0;
+  background-color: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: .25rem;
+}
+
+.dropdown:hover .dropdown-menu {
+  display: block;
+}
+
+.dropdown-item {
+  padding: .25rem 1.5rem;
+  clear: both;
+  font-weight: 400;
+  color: #212529;
+  text-align: inherit;
+  white-space: nowrap;
+  background-color: transparent;
+  border: 0;
+}
+
+.dropdown-item:hover {
+  background-color: #f8f9fa;
+  color: #16181b;
+}
+
+.dots-container {
+  display: flex;
+  justify-content: center; /* Ensures the dots are centered horizontally */
+  align-items: center; /* Ensures the dots are centered vertically */
+  gap: 4px; /* Space between dots */
+  padding-right: -10px;
+
+}
+
+/* Individual dots */
+.dot {
+  width: 4px; /* Adjust size of each dot */
+  height: 4px; /* Adjust size of each dot */
+  border-radius: 50%; /* Make dots round */
+  background-color: black; /* Adjust color of the dots */
+}
+
+/* Add this to your CSS file */
+.table th, .table td {
+  word-wrap: break-word; /* Allows wrapping when content overflows */
+  word-break: break-word; /* Ensures content breaks if too long */
+}
+
+/* Add specific column width */
+.table th.column-1, .table td.column-1 {
+  width: 250px; /* Set the width for column 1 */
+}
+
+.table th.column-2, .table td.column-2 {
+  width: 100px; /* Set the width for column 2 */
+}
+
+.table th.column-3, .table td.column-3 {
+  width: 250px; /* Set the width for column 3 */
+}
+
+.table th.column-4, .table td.column-4 {
+  width: 10px; /* Set the width for column 3 */
+}
+
+
+.groupName {
+  max-width: 200px; /* Set a specific width for group name column */
+  overflow: hidden;  /* Hide overflow content */
+  text-overflow: ellipsis; /* Show '...' if content is truncated */
+}
+
+.upload {
+  max-width: 150px; /* Set a width for the upload column */
+}
+
+th, td {
+  padding: 8px; /* Adjust padding for better layout */
+}
+
+button:hover{
+  background-color: #907bf9;
+  color: black;
+}
+
+button{
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  margin-top: 10px;
+  background-color: #907bf9;
+  color:white;
+}
+
+.remind {
+  background-color:#907bf9; 
+  color:white;
+  text-align: center;
+  font-size: 10px; /* Increases text size */
+  width: fit-content; /* Adjusts button width */
+  height: 30px; /* Adjusts button height */
+  text-align: center;
+  margin-top: -5px;
+}
+
+.remind:hover{
+  border: 1px solid #907bf9;
+  color: #907bf9;
+}
+
+.dots{
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: black;
+  display: inline-block;
+}
