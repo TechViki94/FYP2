@@ -1468,6 +1468,18 @@ app.get("/notifications/details/:id", (req, res) => {
   );
 });
 
+app.get("/templates", (req, res) => {
+  const sql = "SELECT id, format_name AS title, format_body AS content FROM meeting_formats ORDER BY id DESC";
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.error("Error fetching templates:", err);
+      res.status(500).json({ error: "Failed to fetch templates" });
+    } else {
+      res.json(results);
+    }
+  });
+});
+
 // Start server
 const PORT = process.env.PORT || 8081;
 app.listen(PORT, () => {

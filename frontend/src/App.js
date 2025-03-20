@@ -15,6 +15,7 @@ import Notification from './Notification';
 import MeetingDetails from './MeetingDetails';
 import MeetingSummary from './MeetingSummary';
 import SummaryList from './SummaryList';
+import MinutesTemplates from './MinutesTemplate';
 
 function App() {
     return (
@@ -35,6 +36,7 @@ function App() {
                 <Route path="/meeting-minutes/:id" element={<MeetingDetails />} />
                 <Route path="/MeetingSummary" element={<MeetingSummary />} />
                 <Route path="/SummaryList" element={<SummaryList />} />
+                <Route path="/template" element={<MinutesTemplates />} />
             </Routes>
         </Router>
         </UserProvider>

@@ -93,11 +93,9 @@ function FileHistory() {
     const handleSummary = () => {
         navigate('/SummaryList');
     }
-
     const handleHistory = () => {
         navigate('/history');
     };
-
     const handleFileClick = async (filePath, groupName) => {
         setLoading(true);
         setFilePath(filePath);
@@ -288,6 +286,58 @@ useEffect(() => {
             );
         });
     };    
+
+    const downloadFile = () => {
+        const currentTime = new Date().toLocaleString();
+        const fileName = filePath.split('/').pop(); // Get file name
+    
+        // Collect transcription data with timestamp
+        let transcriptionContent = '';
+    
+        // Render audio transcription with timestamps
+        if (fileType === 'audio' && transcriptionData) {
+            transcriptionContent = transcriptionData.map((line) => {
+                const [timestamp, text] = line.split(" = ");
+                return `${timestamp}: ${text}`;
+            }).join("\n");
+        }
+        
+        // Render video transcription with timestamps
+        else if (fileType === 'video' && transcriptionData) {
+            transcriptionContent = transcriptionData.map((line) => {
+                const [timestamp, text] = line.split(" = ");
+                return `${timestamp}: ${text}`;
+            }).join("\n");
+        }
+    
+        // If no transcription data, show an error
+        if (!transcriptionContent) {
+            alert("No transcription data available for download.");
+            return;
+        }
+    
+        // Combine file name and the transcription data into the content
+        const content = `File Name: ${fileName}\nGroup Name: ${groupName}\nDownloaded at: ${currentTime}\n\nTranscription:\n${transcriptionContent}`;
+    
+        // Create a Blob with the content
+        const blob = new Blob([content], { type: 'text/plain' });
+    
+        // Create an object URL for the Blob
+        const url = URL.createObjectURL(blob);
+    
+        // Create an <a> element to trigger the download
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${fileName}_${groupName}.txt`;  // File name for download
+    
+        // Trigger the download
+        document.body.appendChild(link);
+        link.click();
+    
+        // Cleanup the link after download
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url); // Free up memory used by the URL
+    };   
     
     return (
         <div className='background'>
@@ -347,9 +397,7 @@ useEffect(() => {
                                     }}
                                 >
                                     <button
-                                        onClick={() => {
-                                            // Add download functionality here
-                                        }}
+                                        onClick={downloadFile}
                                         style={{
                                             background: 'none',
                                             border: 'none',
