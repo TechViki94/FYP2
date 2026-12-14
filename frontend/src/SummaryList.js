@@ -100,6 +100,10 @@ const SummaryList = () => {
     navigate('/SummaryList');
   };
 
+  const handleSummaryClick = () => {
+    navigate('/Summary'); 
+  };
+
   const handleLogout = () => {
     const confirmation = window.confirm("Are you sure you want to log out?");
     if (confirmation) {
@@ -145,7 +149,7 @@ const SummaryList = () => {
         alert("You have successfully summarized the file.");
 
         // Navigate to the summary page using the minutes ID
-        navigate(`/meeting-minutes/${minutesId}`);
+        navigate(`/minutes/${minutesId}`);
     } catch (error) {
       console.error("Axios Error:", error.response?.data?.output || error.message);
       alert(`Error executing script: ${error.response?.data?.output || error.message}`);
@@ -154,6 +158,7 @@ const SummaryList = () => {
     setIsProcessing(false);
   };
 
+  
 
   return (
     <div className='background'>
@@ -184,36 +189,10 @@ const SummaryList = () => {
       </nav>
         
       <div className="Dropdowncontainer">        
-        <div className="dropdown-container">
-          {/* Label */}
-          <label className="dropdown-label">
-            Select this file:
-          </label>
-
-          {/* Dropdown */}
-          <div className="dropdown-wrapper">
-
-            <select
-              value={fileId}
-              onChange={(e) => setFileId(e.target.value)}
-              className="dropdown-list"
-            >
-              <option value="">Select a file</option>
-              {files.map((file) => (
-                <option key={file.id} value={file.id}>
-                  {file.name.replace(/^\d+-/, '')}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Button */}
-          <button onClick={runPythonScript} className="dropdown-button" disabled={isProcessing}>
-              {isProcessing ? "Processing..." : "Summary Minutes"}
-          </button>
-
-        </div>
-
+        <button onClick={handleSummaryClick} className="summary-button btn w-100">
+          Generate Summary
+        </button>
+        
         {output && (
           <pre className="output-display">
             {output}
@@ -248,10 +227,10 @@ const SummaryList = () => {
                   </td>
                   <td className="column-3 text-center">
                     <Link
-                      to={`/meeting-minutes/${file.minutes_id}`}
+                      to={`/minutes/${file.minutes_id}`}
                       className="btn btn-primary btn-sm"
                     >
-                      View Summary
+                      View Minutes
                     </Link>
                   </td>
                 </tr>

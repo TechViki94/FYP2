@@ -3,7 +3,6 @@ import mysql.connector
 import re
 import sys
 
-
 # Configure Google AI
 genai.configure(api_key="AIzaSyDgPfeiwOCqlO_bxE4Fmqf0heK9MlMFE_A")
 model = genai.GenerativeModel("gemini-1.5-flash")

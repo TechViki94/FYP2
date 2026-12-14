@@ -11,38 +11,15 @@ function FileHistory() {
     const [userId, setUserId] = useState(null);
     const [name, setName] = useState(''); 
     const [showModal, setShowModal] = useState(false);
-    const [selectedFile, setSelectedFile] = useState(null);const [searchKeyword, setSearchKeyword] = useState(''); // To store search keyword
-    const [filteredResults, setFilteredResults] = useState([]); // To store filtered results
-    const [showFullText, setShowFullText] = useState(false); 
-    const [showFullSummary, setShowFullSummary] = useState(false); 
-    const [filteredSummary, setFilteredSummary] = useState(false); 
-    const [errorMessage, setErrorMessage] = useState('');
+    const [selectedFile, setSelectedFile] = useState(null);
+    const [transcriptionData, setTranscriptionData] = useState([]); // Stores transcription
+    const [searchKeyword, setSearchKeyword] = useState(""); // Search input
+    const [filteredResults, setFilteredResults] = useState([]); // Filtered transcription
+    const [filteredSummary, setFilteredSummary] = useState([]); // Filtered summary
+    const [errorMessage, setErrorMessage] = useState(""); // Error message
+    const [showFullText, setShowFullText] = useState(false); // Show more/less text
+    const [showFullSummary, setShowFullSummary] = useState(false); // Show more/less summary
     const [open, setOpen] = useState(false); 
-
-    const dummyTranscription = {
-        filename: 'Audio_1.mp3',
-        transcription: [
-            'Welcome to the Skills360 Podcast.',
-            'Today, we’re discussing managing virtual teams.',
-            'The COVID-19 pandemic has transformed how and where we work and now companies are deciding whether to return to the office or adopt a hybrid approach.',
-            'While some thrive in remote work, others may feel isolated, requiring an individualized approach.',
-            'Regular meetings and ground rules for communication are also essential.',
-            'Managing virtual teams takes more than just business, it involves connection',
-            'and adaptation to different communication preferences. Effective communication is vital for avoiding misunderstandings.'
-        ]
-    };
-    
-    const dummySummary = {
-        summary: {
-            title: 'Business Podcast',
-            action_items: [
-                'In this podcast, Tim Simmons discusses the challenges and strategies for managing virtual teams.',
-                'A shift accelerated by the COVID-19 pandemic.',
-                'Regular virtual meetings are vital for maintaining team connection and communication.',
-                'Informal opportunities like icebreakers or virtual happy hours can help build relationships.'
-            ]
-        }
-    };
     
     // Toggle full transcription view
     const handleReadMore = () => {
@@ -68,31 +45,36 @@ function FileHistory() {
         }
     }, []);
 
-    const handleSearch = () => {
-        if (!searchKeyword.trim()) {
-            alert('Please enter a keyword to search.');
+    const handleSearch = async () => {
+        const trimmedKeyword = searchKeyword.trim();
+    
+        if (!trimmedKeyword) {
+            setErrorMessage('Please enter a keyword to search.');
             return;
         }
     
-        // Search for transcription
-        const transcriptionResults = dummyTranscription.transcription.filter(line =>
-            line.toLowerCase().includes(searchKeyword.toLowerCase())
-        );
-        setFilteredResults(transcriptionResults);
+        try {
+            const response = await axios.get(`http://localhost:8081/search`, {
+                params: { keyword: trimmedKeyword }
+            });
     
-        // Search for summary
-        const summaryResults = dummySummary.summary.action_items.filter(item =>
-            item.toLowerCase().includes(searchKeyword.toLowerCase())
-        );
-        setFilteredSummary(summaryResults);
-    
-        // Set error message if no results found
-        if (transcriptionResults.length === 0 && summaryResults.length === 0) {
-            setErrorMessage('Sorry, we could not find anything based on your keywords.');
-        } else {
-            setErrorMessage('');
+            if (response.data) {
+                // Set both transcription and summary results
+                setFilteredResults(response.data.transcription || []);
+                setFilteredSummary(response.data.summary || []);
+                setErrorMessage('');
+            } else {
+                setErrorMessage('No results found');
+                setFilteredResults([]);
+                setFilteredSummary([]);
+            }
+        } catch (error) {
+            console.error('Search error:', error);
+            setErrorMessage(error.response?.data?.error || 'Failed to fetch results');
+            setFilteredResults([]);
+            setFilteredSummary([]);
         }
-    };
+    };  
 
     useEffect(() => {
         const userId = sessionStorage.getItem('userId');
@@ -136,8 +118,9 @@ function FileHistory() {
     }
 
     const handleTranscribe = () => {
-        navigate('/transcribe');
-    };
+        alert("We apologize for the inconvenience. The transcribe page is currently unavailable.")
+        window.history.back();
+    }
 
     const handleSummary = () => {
         navigate('/SummaryList');
@@ -152,6 +135,15 @@ function FileHistory() {
             window.location.href = '/login';  // Redirect to login page
         }
     };
+
+    const handleShowMore = (file_id) => {
+  console.log('Navigating to /meeting-logs with file_id:', file_id);
+  if (file_id) {
+    navigate(`/meeting-logs/${file_id}`);  // Navigate to FullSummary.js page
+  } else {
+    console.error('Invalid file_id');
+  }
+};
 
     const formatDate = (dateString) => {
         const date = new Date(dateString);
@@ -196,45 +188,64 @@ function FileHistory() {
     };
 
     const handleFileClick = async (filePath, groupName) => {
-        const fileName = filePath.split('/').pop();
+        const normalizedFilePath = filePath.replace(/\\/g, '/');
+        const fileName = normalizedFilePath.split('/').pop();
         const fileType = getFileType(fileName);
+    
         setSelectedFile({ filePath: fileName, fileType });
-        setShowModal(true); 
-      
+        setShowModal(true);
+    
         if (!groupName) {
-          alert('Group name is missing or undefined.');
-          return;
+            alert('Group name is missing.');
+            return;
         }
-      
+    
         try {
-            const response = await axios.get('http://localhost:8081/get-group-id', {
-                params: { groupName }
-            });
-            
-          const groupId = response.data.groupId;  // Extract the groupId from the response
+            console.log('Fetching groupId for:', groupName);
+            const response = await axios.get('http://localhost:8081/get-group-id', { params: { groupName } });
+    
+            if (!response.data?.groupId) {
+                throw new Error('groupId not found in response');
+            }
+    
+            const groupId = response.data.groupId;
+            console.log('Fetched groupId:', groupId);
+    
+            if (!userId) {
+                console.error('userId is missing');
+                alert('User ID is missing.');
+                return;
+            }
+    
+            const payload = { userId, fileName, groupName: groupId, filePath: normalizedFilePath };
+            console.log('Sending file access tracking:', payload);
+    
+            const accessResponse = await axios.post('http://localhost:8081/track-file-access', payload);
+            console.log('File access tracked successfully:', accessResponse.data);
         
-          if (userId) {
-            const trackFileAccess = async () => {
-              try {
-                const accessResponse = await axios.post('http://localhost:8081/track-file-access', {
-                  userId,
-                  fileName: fileName,
-                  groupName: groupId,  
-                  filePath: filePath
-                });
-                console.log('File access tracked:', accessResponse.data); // Log the response for confirmation
-              } catch (error) {
-                console.error('Error tracking file access:', error);
-              }
-            };            
-            trackFileAccess();
-          }
-      
         } catch (error) {
-          console.error('Error fetching groupId:', error);
+            console.error('Error:', error);
+            alert(`Error: ${error.response?.data?.message || error.message || 'Unknown error'}`);
         }
-      };
-      
+    };    
+
+    // Combined highlight function (safe version)
+const HighlightedText = ({ text, keyword }) => {
+    if (!text || !keyword) return text;
+    
+    const parts = text.split(new RegExp(`(${keyword})`, 'gi'));
+    return (
+      <>
+        {parts.map((part, i) => 
+          part.toLowerCase() === keyword.toLowerCase() ? (
+            <span key={i} style={{ color: 'red', fontWeight: 'bold' }}>{part}</span>
+          ) : (
+            part
+          )
+        )}
+      </>
+    );
+  };
     
     const renderFileContent = () => {
         if (!selectedFile) return null;
@@ -278,168 +289,187 @@ function FileHistory() {
 
     return (
         <div className='background'>
-            <nav className="navbar navbar-expand-lg">
-                <div className="container-fluid d-flex align-items-center justify-content-between">
-                <div className="d-flex align-items-center"> 
-                    <button style={{backgroundColor:'transparent'}} onClick={handleHomepage} className='logoName'> 
-                    <p className='logo'>E</p>
-                    <p className='name'>EaseMin</p>
-                    </button>
-                    
-                    <div style={{ width: '30px'}}></div>
-                    <button className="btn profile" onClick={handleProfileClick}>{name}</button>
-                    <button className="btn logout" onClick={handleLogout}>Log Out</button>
-                </div>
-
-                {/* Right Section with Function Buttons */}
-                <div>
-                    <button onClick={handleTranscribe} className='funcNav'>Transcribe</button>
-                    <button onClick={handleSummary}className='funcNav'>Summary</button>
-                    <button onClick={handleHistory} className='funcNav'>View History</button>
-                    <button className="notification" onClick={() => setOpen(!open)}>
-                        <BiBell size={25} />
-                    </button>
-
-                    <Notification userId={userId} open={open} setOpen={setOpen} />
-                </div>
-                </div>
-            </nav>
-            <div className="container mt-4">
-                <h3 className="mb-4">File Access History</h3>
-                {history.length === 0 ? (
-                    <div className="alert alert-info">
-                        <p>You have not viewed any files at this time. Therefore, no history data is available!</p>
-                    </div>
-                ) : (
-                    <table className="table">
-                        <thead className='title'>
-                            <tr>
-                                <th>File Name</th>
-                                <th>Last Viewed</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {history.map((record) => (
-                                <tr key={record.id} onClick={() => handleFileClick(record.file_path, record.group_name)}>
-                                    <td>
-                                        <div className="file-name font-weight-bold">
-                                            {record.file_name.split('-').slice(1).join('-')}
-                                        </div>
-                                        <div className="file-path grpPath">{record.group_name.split('_').slice(1).join(' ')} &rarr; {record.file_name.split('-').slice(1).join('-')}</div>
-                                    </td>
-                                    <td className="last-viewed">
-                                        {formatDate(record.accessed_at)}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-             )}
-
+          <nav className="navbar navbar-expand-lg">
+            <div className="container-fluid d-flex align-items-center justify-content-between">
+              <div className="d-flex align-items-center"> 
+                <button 
+                  style={{ backgroundColor: 'transparent' }} 
+                  onClick={handleHomepage} 
+                  className='logoName'
+                > 
+                  <p className='logo'>E</p>
+                  <p className='name'>EaseMin</p>
+                </button>
+      
+                <div style={{ width: '30px' }}></div>
+                <button className="btn profile" onClick={handleProfileClick}>{name}</button>
+                <button className="btn logout" onClick={handleLogout}>Log Out</button>
+              </div>
+      
+              <div>
+                <button onClick={handleTranscribe} className='funcNav'>Transcribe</button>
+                <button onClick={handleSummary} className='funcNav'>Summary</button>
+                <button onClick={handleHistory} className='funcNav'>View History</button>
+                <button className="notification" onClick={() => setOpen(!open)}>
+                  <BiBell size={25} />
+                </button>
+                <Notification userId={userId} open={open} setOpen={setOpen} />
+              </div>
+            </div>
+          </nav>
+      
+          <div className="container mt-4">
+            <h3 className="mb-4">File Access History</h3>
+            {history.length === 0 ? (
+              <div className="alert alert-info">
+                <p>You have not viewed any files at this time. Therefore, no history data is available!</p>
+              </div>
+            ) : (
+              <table className="table">
+                <thead className='title'>
+                  <tr>
+                    <th>File Name</th>
+                    <th>Last Viewed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {history.map((record) => (
+                    <tr key={record.id} onClick={() => handleFileClick(record.file_path, record.group_name)}>
+                      <td>
+                        <div className="file-name font-weight-bold">
+                          {record.file_name.split('-').slice(1).join('-')}
+                        </div>
+                        <div className="file-path grpPath">
+                          {record.group_name.split('_').slice(1).join(' ')} &rarr; 
+                          {record.file_name.split('-').slice(1).join('-')}
+                        </div>
+                      </td>
+                      <td className="last-viewed">
+                        {formatDate(record.accessed_at)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+      
+            {/* Search Box */}
             <input
-            type="text"
-            value={searchKeyword}
-            onChange={(e) => setSearchKeyword(e.target.value)}
-            placeholder="Search transcription or summary"
-            style={{
-            padding: '10px',
-            fontSize: '16px',
-            width: '1198px',
-            borderRadius: '5px',
-            border: '1px solid #ccc',
-            marginRight: '10px',
-            }}    
-        />
-        <button onClick={handleSearch}
-            style={{
-            padding: '10px 20px',
-            fontSize: '16px',
-            backgroundColor: '#007BFF',
-            color: 'white',
-            border: 'none',
-            borderRadius: '5px',
-            cursor: 'pointer',
-            }}>
-            Search
-        </button>
-
-        {/* Display error message if no results found */}
-        {errorMessage && <div style={{ color: 'red', marginTop: '10px' }}>{errorMessage}</div>}
-
-        {/* Display filtered transcription */}
-        {filteredResults.length > 0 && (
-            <div>
-            <h3>Filtered Transcription for {dummyTranscription.filename}</h3>
+              type="text"
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              placeholder="Search transcription or summary for keywords"
+              style={{
+                padding: '10px',
+                fontSize: '16px',
+                width: '100%',
+                maxWidth: '1200px',
+                borderRadius: '5px',
+                border: '1px solid #ccc',
+                marginBottom: '10px',
+              }}    
+            />
+      
+            {/* Search Button */}
+            <button onClick={handleSearch} className="search-btn">Search</button>
+      
+            {/* Error Message */}
+            {errorMessage && <div className="error-msg">{errorMessage}</div>}
+      
+            {/* Combined results section */}
             <div className="content-box">
-                {filteredResults.slice(0, showFullText ? undefined : 3).map((line, index) => (
-                <p key={index}>{line}</p>
-                ))}
-            </div>
-            <button class="lessMore" onClick={handleReadMore}>
-                {showFullText ? 'Show Less' : 'Read More'}
-            </button>
-            </div>
-        )}
-
-        {/* Display filtered summary */}
-        {filteredSummary.length > 0 && (
-            <div>
-            <h3>{dummySummary.summary.title}</h3>
-            <div className="content-box">
-                {filteredSummary.slice(0, showFullSummary ? undefined : 3).map((item, index) => (
-                <p key={index}>{item}</p>
-                ))}
-            </div>
-            <button class="lessMore" onClick={handleReadMoreSummary}>
-                {showFullSummary ? 'Show Less' : 'Read More'}
-            </button>
-            </div>
-        )}
-
-        <style jsx>{`
-            .content-box {
-            background-color: #f0f0f0;
-            padding: 20px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-            }
-
-            button {
-            background-color: #007bff;
-            color: white;
-            border: none;
-            padding: 10px 20px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 16px;
-            margin-top: 10px;
-            }
-
-            .lessMore:hover {
-            background-color: #0056b3;
-            }
-        `}</style>
-      <div>             
-      </div>
-    </div>
-            
+              {/* Transcription results */}
+              {filteredResults.length > 0 && (
+                <div className="mb-4">
+                  <h5>Found in Transcriptions:</h5>
+                  <ul className="list-unstyled">
+                    {filteredResults.slice(0, showFullText ? undefined : 3).map((line, index) => (
+                      <li key={`trans-${index}`} className="mb-2">
+                        <HighlightedText text={line} keyword={searchKeyword} />
+                      </li>
+                    ))}
+                  </ul>
+                  {filteredResults.length > 3 && (
+                    <button 
+                      className="btn btn-sm btn-link p-0"
+                      onClick={() => setShowFullText(!showFullText)}
+                    >
+                      {showFullText ? 'Show Less Transcripts' : 'Show More Transcripts'}
+                    </button>
+                  )}
+                </div>
+              )}
+      
+              {/* Summary results */}
+{filteredSummary.length > 0 && (
+  <div>
+    <h5>Found in Summaries:</h5>
+    <ul className="list-unstyled">
+      {filteredSummary.slice(0, showFullSummary ? undefined : 3).map((item, index) => (
+        <li key={`summ-${index}`} className="mb-2">
+          <HighlightedText text={item.line} keyword={searchKeyword} />
+        </li>
+      ))}
+    </ul>
+    {filteredSummary.length > 3 && (
+      <button 
+        className="btn btn-sm btn-link p-0"
+        onClick={() => handleShowMore(filteredSummary[0].file_id)} // ✅ this now works
+      >
+        {showFullSummary ? 'Show Less Summaries' : 'Show More Summaries'}
+      </button>
+    )}
+  </div>
+)}
+</div>
+      
+            {/* Modal */}
             <Modal
-                show={showModal}
-                onHide={() => {
-                    setShowModal(false);  // Close the modal
-                    window.location.reload();  // Refresh the page
-                }}
+              show={showModal}
+              onHide={() => {
+                setShowModal(false);
+                window.location.reload(); // Refresh the page
+              }}
             >
-                <Modal.Header closeButton>
-                    <Modal.Title>File Content</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    {renderFileContent()} {/* Render the file content in modal */}
-                </Modal.Body>
+              <Modal.Header closeButton>
+                <Modal.Title>File Content</Modal.Title>
+              </Modal.Header>
+              <Modal.Body>{renderFileContent()}</Modal.Body>
             </Modal>
+      
+            {/* CSS Styling */}
+            <style jsx>{`
+              .content-box {
+                background-color: #f0f0f0;
+                padding: 20px;
+                border-radius: 8px;
+                margin-bottom: 15px;
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+              }
+      
+              .search-btn, .lessMore {
+                background-color: #007bff;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 16px;
+                margin-top: 10px;
+              }
+      
+              .lessMore:hover {
+                background-color: #0056b3;
+              }
+      
+              .error-msg {
+                color: red;
+                margin-top: 10px;
+              }
+            `}</style>
+          </div>
         </div>
-    );
-}
+      );
+}    
 
 export default FileHistory;

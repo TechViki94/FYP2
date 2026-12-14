@@ -127,7 +127,7 @@ function FilesPage() {
 
     const getFileType = (filePath) => {
         const extension = filePath.split('.').pop().toLowerCase();
-        if (['mp4', 'mov', 'avi'].includes(extension)) {
+        if (['mp4', 'mov', 'avi', 'ogv'].includes(extension)) {
             return 'video';
         } else if (['mp3', 'wav', 'ogg'].includes(extension)) {
             return 'audio';

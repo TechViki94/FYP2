@@ -1,6 +1,4 @@
-#!/bin/sh
-'''exec' "/Users/xinwei/Desktop/BIT304_ver_7 2/myenv/bin/python3.11" "$0" "$@"
-' '''
+#!/Users/xinwei/Downloads/FYP2/myenv/bin/python3.13
 # -*- coding: utf-8 -*-
 import re
 import sys

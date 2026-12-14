@@ -253,33 +253,61 @@ useEffect(() => {
         }
     
         return data.map((line, index) => {
-            // Splitting the timestamp and text using " = " separator
-            const [timestamp, text] = line.split(" = ");
+            // Remove prefix like "00: " if it exists
+            let cleanedLine = line.replace(/^00:\s*/, '');
+    
+            // Find the first ": " and split only there
+            const splitIndex = cleanedLine.indexOf(': ');
+            let durationAndSpeaker = '';
+            let text = '';
+    
+            if (splitIndex !== -1) {
+                durationAndSpeaker = cleanedLine.substring(0, splitIndex);
+                text = cleanedLine.substring(splitIndex + 2);
+            } else {
+                // Fallback in case there's no ": " separator
+                durationAndSpeaker = cleanedLine;
+                text = '[No transcription text available]';
+            }
     
             return (
                 <div key={index} style={{ marginBottom: '10px' }}>
                     <h4 style={{ fontSize: '16px' }}>
-                        <span style={{ color: 'blue', fontWeight: 'bold' }}>{timestamp}</span> 
+                        <span style={{ color: 'blue', fontWeight: 'bold' }}>{durationAndSpeaker}</span>
                         <span style={{ fontWeight: 'bold', marginLeft: '10px' }}>{text}</span>
                     </h4>
                 </div>
             );
         });
-    };   
+    };    
     
     const renderVideoTranscription = (data) => {
         if (!Array.isArray(data) || data.length === 0) {
-            return <p>Error: No transcription data available or incorrect format.</p>;
+            return <p>Error: No transcription data available or the data format is incorrect.</p>;
         }
     
         return data.map((line, index) => {
-            // Splitting the timestamp and text using " = " separator
-            const [timestamp, text] = line.split(" = ");
+            // Remove prefix like "00: " if it exists
+            let cleanedLine = line.replace(/^00:\s*/, '');
+    
+            // Find the first ": " and split only there
+            const splitIndex = cleanedLine.indexOf(': ');
+            let durationAndSpeaker = '';
+            let text = '';
+    
+            if (splitIndex !== -1) {
+                durationAndSpeaker = cleanedLine.substring(0, splitIndex);
+                text = cleanedLine.substring(splitIndex + 2);
+            } else {
+                // Fallback in case there's no ": " separator
+                durationAndSpeaker = cleanedLine;
+                text = '[No transcription text available]';
+            }
     
             return (
                 <div key={index} style={{ marginBottom: '10px' }}>
                     <h4 style={{ fontSize: '16px' }}>
-                        <span style={{ color: 'blue', fontWeight: 'bold' }}>{timestamp}</span> 
+                        <span style={{ color: 'blue', fontWeight: 'bold' }}>{durationAndSpeaker}</span>
                         <span style={{ fontWeight: 'bold', marginLeft: '10px' }}>{text}</span>
                     </h4>
                 </div>
@@ -441,7 +469,7 @@ useEffect(() => {
                         <br />
                         {fileType === 'pptx' ? renderPptxTranscription(transcriptionData) :
                          fileType === 'docx' ? renderDocxTranscription(transcriptionData) :
-                         fileType === 'audio' ? renderAudioTranscription(transcriptionData) :
+                         fileType === 'audio' ? renderAudioTranscription(transcriptionData.transcription):
                          fileType === 'video' ? renderVideoTranscription(transcriptionData) :
                             <pre>{JSON.stringify(transcriptionData, null, 2)}</pre>
                         }

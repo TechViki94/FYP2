@@ -12,10 +12,14 @@ import FilesPage from './FilesPage';
 import FileHistory from './FileHistory';
 import Transcribe from './Transcribe';
 import Notification from './Notification';
-import MeetingDetails from './MeetingDetails';
 import MeetingSummary from './MeetingSummary';
 import SummaryList from './SummaryList';
-import MinutesTemplates from './MinutesTemplate';
+import FullSummary from './FullSummary';  // Import your newly created FullSummary component
+import MinutesTemplates from './MinutesTemplates';
+import "bootstrap/dist/css/bootstrap.min.css";
+import "bootstrap/dist/js/bootstrap.bundle.min"; 
+import Summary from './Summary';
+import Minutes from './Minutes';
 
 function App() {
     return (
@@ -33,10 +37,12 @@ function App() {
                 <Route path="/history" element={<FileHistory />} />
                 <Route path="/transcribe" element={<Transcribe />} />
                 <Route path="/notifications/:userId/" element={<Notification />} />
-                <Route path="/meeting-minutes/:id" element={<MeetingDetails />} />
                 <Route path="/MeetingSummary" element={<MeetingSummary />} />
                 <Route path="/SummaryList" element={<SummaryList />} />
                 <Route path="/template" element={<MinutesTemplates />} />
+                <Route path="/Summary" element={<Summary />} />
+                <Route path="/minutes/:id" element={<Minutes />} />
+                <Route path="/meeting-logs/:file_id" element={<FullSummary />} />
             </Routes>
         </Router>
         </UserProvider>

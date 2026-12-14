@@ -212,3 +212,61 @@ button{
   background-color: black;
   display: inline-block;
 }
+
+/* styles.css or in your component's CSS */
+.markdown-content {
+  font-family: Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.markdown-content strong {
+  font-weight: bold;
+  color: #5235e4; /* Optional: Indigo bold text */
+}
+
+.markdown-content ul {
+  padding-left: 20px;
+  list-style-type: disc;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.markdown-content li {
+  margin-bottom: 4px;
+}
+
+.summary-button {
+  width: auto;            
+  max-width: 1300px;       
+  margin: 0 auto;         /* Center the button horizontally */
+  display: block;         /* Ensure it's displayed as a block-level element */
+  padding: 12px 24px;     /* Add some padding to make it look good */
+  font-size: 16px;        /* Adjust the font size */
+  border-radius: 8px;     /* Optional: round the corners for a nicer look */
+  background-color: #907bf9;  /* Blue background (adjust as necessary) */
+  color: white;           /* White text */
+  border: none;           /* Remove default border */
+  transition: background-color 0.3s ease;  /* Smooth transition on hover */
+}
+
+.summary-button:hover {
+  background-color: #5235e4;
+  color: white; /* White text */
+  transform: scale(0.9);}
+
+.template{
+  border: #5235e4;
+  background-color: #907bf9;
+  color: white;
+}
+
+.template:hover{
+  border: #5235e4;
+  background-color: #6144f5;
+  color: white;
+}
+
+.link{
+  color: #907bf9;
+}

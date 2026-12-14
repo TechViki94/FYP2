@@ -597,7 +597,6 @@ const storage = multer.diskStorage({
     cb(null, Date.now() + '-' + file.originalname); // Save file with a unique name
   }
 });
-
 const upload = multer({
   storage: storage,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB file size limit
@@ -605,7 +604,7 @@ const upload = multer({
     const allowedTypes = [
       'audio/mpeg', 'audio/wav', 'audio/ogg',
       'video/mp4', 'video/avi', 'video/mkv',
-      'audio/x-wav', 'audio/aac', 'audio/flac'
+      'audio/x-wav', 'audio/aac', 'audio/flac',
     ];
 
     if (allowedTypes.includes(file.mimetype)) {
@@ -720,7 +719,7 @@ async function transcribeFile(filePath) {
 
 async function transcribeAudio(filePath) {
   return new Promise((resolve, reject) => {
-      exec(`python3.11 audio_transcribe.py ${filePath}`, (error, stdout, stderr) => {
+      exec(`python Speaker.py ${filePath}`, (error, stdout, stderr) => {
           if (error) {
               console.error(`Error: ${stderr}`);
               reject(error);
@@ -738,29 +737,20 @@ async function transcribeAudio(filePath) {
 
 async function transcribeVideo(filePath) {
   return new Promise((resolve, reject) => {
-    exec(`python3.11 video_transcribe.py "${filePath}"`, (error, stdout, stderr) => {
-        if (error) {
-            console.error(`Error: ${stderr}`);
-            reject(error);
-            return;
-        }
-
-        if (!stdout) {
-            console.error("Transcription script returned no output");
-            reject(new Error("No transcription data received"));
-            return;
-        }
-
-        try {
-            const transcription = JSON.parse(stdout.trim());
-            console.log('Video Transcription:', transcription); // Debugging
-            resolve({ fileType: 'video', transcription });
-        } catch (parseError) {
-            console.error("JSON Parse Error:", parseError);
-            reject(parseError);
-        }
-    });
-  });
+    exec(`python Speaker.py "${filePath}"`, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Error: ${stderr}`);
+        reject(error);
+    }
+    try {
+        const transcription = JSON.parse(stdout);
+        console.log('Video Transcription:', transcription); // Log parsed transcription data
+        resolve({ fileType: 'audio', transcription });
+    } catch (parseError) {
+        reject(parseError);
+    }
+});
+});
 }
 
 async function transcribeAudioWithTimestamps(audioFile) {
@@ -1224,8 +1214,6 @@ app.get("/notifications/:userId", (req, res) => {
   });
 });
 
-
-
 app.get('/meeting-minutes', (req, res) => {
   db.query('SELECT * FROM minutes', (err, results) => {
       if (err) {
@@ -1302,7 +1290,7 @@ app.get('/get-files', (req, res) => {
           WHERE file_id = tr.file_id
       )
       AND NOT EXISTS (
-          SELECT 1 FROM minutes m WHERE m.file_id = tr.file_id
+          SELECT 1 FROM meeting_logs m WHERE m.file_id = tr.file_id
       )`;
 
   db.query(sqlQuery, [userId], (err, results) => {
@@ -1325,7 +1313,7 @@ app.get("/run-python", (req, res) => {
 
   const pythonScript = path.join(__dirname, "summary.py");
 
-  exec(`python3.11 ${pythonScript} ${fileId}`, (error, stdout, stderr) => {
+  exec(`python ${pythonScript} ${fileId}`, (error, stdout, stderr) => {
 
   // exec(`python3.11 /Users/xinwei/Desktop/BIT304_ver_7_2/summary.py ${fileId}`, (error, stdout, stderr) => {
     if (error) {
@@ -1347,11 +1335,11 @@ app.get("/files-with-minutes", async (req, res) => {
 
   const sql = `
     SELECT 
-        minutes.id AS minutes_id, 
+        m.id AS minutes_id, 
         files.file_name, 
         groups.group_name
-    FROM minutes 
-    JOIN files ON minutes.file_id = files.id
+    FROM meeting_logs m 
+    JOIN files ON m.file_id = files.id
     JOIN group_members ON files.group_id = group_members.group_id
     JOIN groups ON group_members.group_id = groups.id
     WHERE group_members.user_id = ?;
@@ -1477,6 +1465,356 @@ app.get("/templates", (req, res) => {
     } else {
       res.json(results);
     }
+  });
+});
+
+app.get("/run-python-test", (req, res) => {
+  const fileId = req.query.file_id;
+
+  if (!fileId) {
+    return res.status(400).json({ output: "Error: file_id is required" });
+  }
+
+  const pythonScript = path.join(__dirname, "generate_summary.py");
+
+  exec(`python ${pythonScript} ${fileId}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Execution Error: ${error.message}`);
+      return res.status(500).json({ output: `Execution Error: ${error.message}` });
+    }
+    if (stderr) {
+      console.error(`Script stderr: ${stderr}`);
+      return res.status(500).json({ output: `stderr: ${stderr}` });
+    }
+    res.json({ output: stdout });
+  });
+});
+
+app.post("/summarize", (req, res) => {
+  const fileId = req.body.file_id; // Use req.body instead of req.query
+  const userId = req.body.user_id;  // Use req.body instead of req.query
+  const templateId = req.body.template_id;  // Use req.body instead of req.query
+
+  if (!fileId) {
+    return res.status(400).json({ output: "Error: file_id is required" });
+  }
+  if (!userId) {
+    return res.status(400).json({ output: "Error: user_id is required" });
+  }
+  if (!templateId) {
+    return res.status(400).json({ output: "Error: template_id is required" });
+  }
+
+  const pythonScript = path.join(__dirname, "generate_summary.py");
+
+  exec(`python ${pythonScript} ${fileId} ${userId} ${templateId}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`Execution Error: ${error.message}`);
+      return res.status(500).json({ output: `Execution Error: ${error.message}` });
+    }
+    if (stderr) {
+      console.error(`Script stderr: ${stderr}`);
+      return res.status(500).json({ output: `stderr: ${stderr}` });
+    }
+
+    db.query(
+      'SELECT id FROM meeting_logs WHERE file_id = ? ORDER BY id DESC LIMIT 1',
+      [fileId],
+      (err, results) => {
+        if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ output: 'Error querying the database for meeting log ID.' });
+        }
+
+        if (results.length === 0) {
+          return res.status(404).json({ output: 'No meeting log found for the provided file_id.' });
+        }
+
+        const meetingLogId = results[0].id; // Get the ID of the meeting log
+
+        // Return the generated summary and meeting log ID in the response
+        res.json({
+          output: stdout,
+          meetingLogId: meetingLogId // Include the ID in the response
+        });
+      }
+    );
+  });
+});
+
+app.get('/minutes/:id', (req, res) => {
+  const { id } = req.params;
+
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'Invalid ID format.' });
+  }
+
+  // Sort by created_at or id (descending) to get the latest one
+  db.query(
+    'SELECT * FROM meeting_logs WHERE id = ? ORDER BY id DESC LIMIT 1',
+    [id],
+    (err, results) => {
+      if (err) {
+        console.error('Database error:', err);
+        return res.status(500).json({ error: 'Database error while fetching meeting minute.' });
+      }
+
+      if (results.length === 0) {
+        return res.status(404).json({ error: 'Meeting minute not found.' });
+      }
+
+      console.log('Latest Meeting Minute for file_id found:', results[0]);
+      res.json(results[0]);
+    }
+  );
+});
+
+
+
+
+const uploads = multer();
+
+app.post('/send-email', uploads.single('file'), async (req, res) => {
+  try {
+    const email = req.body.email;
+    const fileBuffer = req.file.buffer;
+    const fileName = req.file.originalname;
+
+    console.log("📧 Sending to:", email);
+
+    // Validate email format again at backend
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email || !emailPattern.test(email)) {
+      return res.status(400).json({ message: "Invalid email format" });
+    }
+
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: 'xwkhor0713@gmail.com',
+        pass: 'rure lsuv yxnm lrkz', // App password
+      },
+    });
+
+    const mailOptions = {
+      from: 'xwkhor0713@gmail.com',
+      to: email,
+      subject: 'Meeting Summary Attached',
+      text: 'Kindly find the attached document containing the meeting summary for your reference.',
+      attachments: [
+        {
+          filename: fileName,
+          content: fileBuffer,
+        },
+      ],
+    };
+
+    await transporter.sendMail(mailOptions);
+    res.status(200).json({ message: 'Email sent successfully.' });
+
+  } catch (err) {
+    console.error("❌ Error sending email:", err);
+    res.status(500).json({
+      message: 'Failed to send email',
+      error: err.message,
+    });
+  }
+});
+
+app.put('/minutes/:id/approved', (req, res) => {
+  const { id } = req.params;
+  const { status, admin_comments, user_role } = req.body; // User role must be sent in request
+ 
+  if (isNaN(id)) {
+      return res.status(400).json({ error: 'Invalid ID format.' });
+  }
+ 
+  if (!['approved', 'rejected'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid status. Use "approved" or "rejected".' });
+  }
+ 
+  if (user_role !== 'admin') {
+      return res.status(403).json({ error: 'Access denied. Only admins can approve or reject minutes.' });
+  }
+ 
+  // Check current status of the meeting
+  db.query('SELECT id, status FROM meeting_logs WHERE id = ?', [id], (err, results) => {
+      if (err) {
+          console.error('Database error:', err);
+          return res.status(500).json({ error: 'Database error while checking meeting.' });
+      }
+ 
+      if (results.length === 0) {
+          return res.status(404).json({ error: 'Meeting minute not found.' });
+      }
+ 
+      const currentStatus = results[0].status;
+ 
+      console.log(`Current Status: ${currentStatus}`);  // Debugging output
+ 
+      // If the status is not 'pending_review', reject the action with appropriate error messages
+      if (status === 'approved' && currentStatus !== 'pending_review') {
+          return res.status(400).json({ error: 'Cannot approve this meeting. Invalid current status.' });
+      }
+ 
+      if (status === 'rejected' && currentStatus !== 'pending_review') {
+          return res.status(400).json({ error: 'Cannot reject this meeting. Invalid current status.' });
+      }
+ 
+      // Ensure admin comments are provided when rejecting
+      if (status === 'rejected' && !admin_comments) {
+          return res.status(400).json({ error: 'Admin comments are required when rejecting meeting minutes.' });
+      }
+ 
+      // Update status and admin_comments for approved or rejected meeting
+      const updateSql = `
+          UPDATE meeting_logs
+          SET status = ?, admin_comments = ?
+          WHERE id = ?
+      `;
+ 
+      // Save the new status and comments (if rejection)
+      db.query(updateSql, [status, admin_comments || null, id], (err, result) => {
+          if (err) {
+              console.error('Approval update error:', err);
+              return res.status(500).json({ error: 'Error updating approval status.' });
+          }
+ 
+          console.log(`Meeting minutes with ID ${id} marked as ${status}.`);
+ 
+          res.status(200).json({
+              message: `Meeting minutes ${status} successfully!`,
+              status: status,
+              admin_comments: admin_comments || ''
+          });
+      });
+  });
+});
+
+app.put('/minutes/:id', (req, res) => {
+  const { id } = req.params;
+  const { summary } = req.body; // Only require summary
+
+  // Remove status validation
+  if (!summary) {
+    return res.status(400).json({ error: 'Summary is required.' });
+  }
+
+  const checkMeetingSql = 'SELECT id FROM meeting_logs WHERE id = ?';
+  db.query(checkMeetingSql, [id], (err, results) => {
+    if (err) {
+      console.error('Database error:', err);
+      return res.status(500).json({ error: 'Database error while checking meeting.' });
+    }
+
+    if (results.length === 0) {
+      return res.status(404).json({ error: 'Meeting not found.' });
+    }
+
+    // Update only the summary (keep existing status)
+    const updateSql = 'UPDATE meeting_logs SET summary = ? WHERE id = ?';
+    db.query(updateSql, [summary, id], (err, result) => {
+      if (err) {
+        console.error('Error updating meeting:', err);
+        return res.status(500).json({ error: 'Error updating meeting minutes.' });
+      }
+
+      if (result.affectedRows === 0) {
+        return res.status(400).json({ error: 'No changes made.' });
+      }
+
+      // Return the updated record (with existing status)
+      const getUpdatedSql = 'SELECT * FROM meeting_logs WHERE id = ?';
+      db.query(getUpdatedSql, [id], (err, updatedResults) => {
+        if (err) {
+          console.error('Error fetching updated record:', err);
+          return res.status(500).json({ error: 'Error fetching updated meeting.' });
+        }
+        res.status(200).json({
+          message: 'Meeting summary updated successfully!',
+          data: updatedResults[0]
+        });
+      });
+    });
+  });
+});
+
+// New unified search endpoint
+app.get('/search', async (req, res) => {
+  const { keyword } = req.query;
+
+  if (!keyword) {
+    return res.status(400).json({ error: 'Keyword is required' });
+  }
+
+  try {
+    // Search transcriptions
+    const transcriptionResults = await new Promise((resolve, reject) => {
+      db.query(
+        `SELECT transcription_data FROM transcription_results WHERE transcription_data LIKE ?`,
+        [`%${keyword}%`],
+        (err, results) => {
+          if (err) reject(err);
+          else resolve(results);
+        }
+      );
+    });
+
+    // ✅ Search summaries with file_id
+    const summaryResults = await new Promise((resolve, reject) => {
+      db.query(
+        `SELECT file_id, summary FROM meeting_logs WHERE summary LIKE ?`,
+        [`%${keyword}%`],
+        (err, results) => {
+          if (err) reject(err);
+          else resolve(results);
+        }
+      );
+    });
+
+    // Process transcriptions
+    const filteredTranscriptions = transcriptionResults
+      .map(row => row.transcription_data)
+      .flatMap(data => data.split('",'))
+      .filter(line => line.toLowerCase().includes(keyword.toLowerCase()))
+      .map(line => line.replace(/[\[\]{}"]/g, '').trim());
+
+    // ✅ Process summaries and include file_id in results
+    const filteredSummaries = summaryResults
+      .map(row => ({
+        file_id: row.file_id,
+        summary: row.summary
+      }))
+      .flatMap(({ file_id, summary }) =>
+        summary.split('\n').map(line => ({
+          file_id,
+          line: line.replace(/[\[\]{}"]/g, '').trim()
+        }))
+      )
+      .filter(item => item.line.toLowerCase().includes(keyword.toLowerCase()));
+
+    res.json({
+      transcription: filteredTranscriptions,
+      summary: filteredSummaries // array of { file_id, line }
+    });
+
+  } catch (err) {
+    console.error('Search error:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.get('/meeting-logs/:file_id', (req, res) => {
+  const { file_id } = req.params;
+  // Query the database using the file_id
+  db.query('SELECT * FROM meeting_logs WHERE file_id = ?', [file_id], (err, results) => {
+    if (err) {
+      return res.status(500).json({ error: 'Internal server error' });
+    }
+    if (results.length === 0) {
+      return res.status(404).json({ error: 'Summary not found' });
+    }
+    res.json(results[0]);  // Respond with the summary data
   });
 });
 
